@@ -22,12 +22,52 @@
 html { min-height: 100%; scroll-padding-bottom: calc(var(--dock-height) + 12px); }
 body {
   margin: 0;
+  isolation: isolate;
   background-color: var(--bg);
   background-image: radial-gradient(#46374f60 .8px, transparent .9px);
   background-size: 10px 10px;
   color: var(--text);
   font: 1rem/1.5 "Retro Gaming", monospace;
   font-synthesis: none;
+}
+.pixel-sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.meteor {
+  position: absolute;
+  top: -32px;
+  left: calc((100% + 50vh) * var(--lane));
+  width: 18px;
+  height: 18px;
+  opacity: .65;
+  image-rendering: pixelated;
+  animation: meteor-fall linear infinite;
+}
+.meteor-coin { background: url("/art/coin.png") center / contain no-repeat; }
+.meteor-chest { background: url("/art/chest.png") center / contain no-repeat; }
+.meteor-pixel { width: 5px; height: 5px; background: currentColor; }
+.meteor::before, .meteor::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  color: inherit;
+  box-shadow: 5px -10px currentColor, 8px -16px currentColor;
+  opacity: .55;
+}
+.meteor::after {
+  width: 2px;
+  height: 2px;
+  box-shadow: 12px -24px currentColor, 16px -32px currentColor, 21px -42px currentColor;
+  opacity: .28;
+}
+@keyframes meteor-fall {
+  from { transform: translate(0, 0); }
+  to { transform: translate(calc(-50vh - 32px), calc(100vh + 64px)); }
+}
+@media (prefers-reduced-motion: reduce), print {
+  .pixel-sky { display: none; }
+  .meteor { animation: none; }
 }
 button, input, select { font: inherit; }
 button { cursor: pointer; color: inherit; }

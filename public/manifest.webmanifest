@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Pixel Cartera",
+  "short_name": "Pixel Cartera",
+  "description": "Cartera personal para registrar tus ingresos y gastos en MXN, incluso sin conexión.",
+  "lang": "es-MX",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#14121e",
+  "theme_color": "#1c1927",
+  "icons": [
+    { "src": "/icons/pixel-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/pixel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/pixel-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

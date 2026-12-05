@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
 import { PixelIcon } from "../../components/PixelIcon";
 import { localDate, type MovementType, type Wallet } from "./domain";
 import { monthLabel } from "./format";
@@ -26,6 +26,7 @@ export function WalletConsole() {
   const [screen, setScreen] = useState<Screen>("panel");
   const [filter, setFilter] = useState<MovementType | "all">("all");
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const [notice, setNotice] = useState<{ text: string; tone: "positive" | "expense" | "removed"; id: number } | null>(null);
   const noticeId = useRef(0);
   const [online, setOnline] = useState<boolean | null>(null);
@@ -70,9 +71,31 @@ export function WalletConsole() {
     };
   }, [loadWallet]);
   function navigate(to: Screen) {
+    swipeStart.current = null;
     setScreen(to);
     setFilter("all");
     window.scrollTo(0, 0);
+  }
+  function openMovement(type: MovementType) {
+    setDialog({ kind: "movement", type });
+  }
+  function startSwipe(event: TouchEvent<HTMLElement>) {
+    const touch = event.touches[0];
+    swipeStart.current = !dialog && event.touches.length === 1
+      ? { x: touch.clientX, y: touch.clientY }
+      : null;
+  }
+  function finishSwipe(event: TouchEvent<HTMLElement>) {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || dialog || event.touches.length) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+    event.preventDefault();
+    const index = screens.findIndex(item => item.key === screen);
+    navigate(screens[(index + (dx < 0 ? 1 : -1) + screens.length) % screens.length].key);
   }
   async function save(change: WalletChange, message: string) {
     const updated = await repository.current!.update(change);
@@ -91,18 +114,30 @@ export function WalletConsole() {
     <a className="skip" href="#main">Ir al contenido</a>
     <header className="topbar"><div className="wrap bar-inner">
       <button className="brand" onClick={() => navigate("panel")} aria-label="Pixel Cartera, inicio"><PixelIcon name="gamepad" size={44} /><span>Pixel<span>Cartera</span></span></button>
-      <nav aria-label="Navegación principal">{screens.map(item => <button key={item.key} aria-current={screen === item.key ? "page" : undefined} onClick={() => navigate(item.key)}><PixelIcon name={item.icon} size={20} mono />{item.title}</button>)}</nav>
+      <nav className="wallet-nav" aria-label="Navegación principal"><div className="dock">
+        {screens.map(item => <button key={item.key} className="dock-tab" aria-label={item.title} title={item.title} aria-current={screen === item.key ? "page" : undefined} onClick={() => navigate(item.key)}>
+          <PixelIcon name={item.icon} size={24} mono /><span className="dock-label">{item.title}</span>
+        </button>)}
+        <div className="dock-actions">
+          <button className="dock-action income" aria-label="Registrar ingreso" title="Registrar ingreso" disabled={!wallet || !day} onClick={() => openMovement("income")}>
+            <PixelIcon name="plus" size={22} mono /><span className="dock-label">Ingreso</span>
+          </button>
+          <button className="dock-action expense" aria-label="Registrar gasto" title="Registrar gasto" disabled={!wallet || !day} onClick={() => openMovement("expense")}>
+            <PixelIcon name="minus" size={22} mono /><span className="dock-label">Gasto</span>
+          </button>
+        </div>
+      </div></nav>
       <span className={"connection " + (online ? "connected" : "")}><i />{online === null ? "…" : online ? "En línea" : "Sin conexión"}</span>
     </div></header>
-    <main className="wrap" id="main">
+    <main className="wrap wallet-main" id="main" onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => { swipeStart.current = null; }}>
       <div className="page-heading"><h1>{screen === "panel" ? "Mi cartera" : screen === "history" ? "Historial" : "Presupuesto"}</h1>
         {today && <span className="month"><PixelIcon name="calendar" size={19} mono />{monthLabel(today)}</span>}</div>
       {wallet && summary ? <>
         {screen === "panel" && <>
           <div className="overview"><BalanceCard summary={summary} /><BudgetCard summary={summary} limit={wallet.monthlyLimit} onAdjust={() => setDialog({ kind: "budget", limit: wallet.monthlyLimit })} /></div>
-          <div className="actions">
-            <button aria-label="Registrar ingreso" className="game-button mint" onClick={() => setDialog({ kind: "movement", type: "income" })}><span className="keycap"><PixelIcon name="plus" size={18} mono /></span><span className="action-label"><span>Registrar </span>ingreso</span></button>
-            <button aria-label="Registrar gasto" className="game-button coral" onClick={() => setDialog({ kind: "movement", type: "expense" })}><span className="keycap"><PixelIcon name="minus" size={18} mono /></span><span className="action-label"><span>Registrar </span>gasto</span></button>
+          <div className="panel-actions">
+            <button className="game-button mint" onClick={() => openMovement("income")}><PixelIcon name="plus" size={20} mono />Registrar ingreso</button>
+            <button className="game-button coral" onClick={() => openMovement("expense")}><PixelIcon name="minus" size={20} mono />Registrar gasto</button>
           </div>
         </>}
         {screen !== "budget" ? <section className="ledger" aria-labelledby="ledger-heading">

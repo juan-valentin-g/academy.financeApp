@@ -188,6 +188,70 @@ input, select { width: 100%; min-width: 0; background: #17141f; color: var(--tex
 .notice-removed { color: var(--coral); background: #552c36; }
 .skip { position: absolute; transform: translateY(-120%); color: var(--text); background: var(--panel); padding: 8px; z-index: 3; }
 .skip:focus { transform: translateY(0); }
+
+@media screen and (forced-colors: none) {
+  :where(button, .card, .ledger, .notice, .dialog-form label) { position: relative; }
+  :where(button, .card, .ledger, dialog, .notice, .dialog-form label) {
+    --sheen-color: var(--purple);
+    --sheen-delay: -1s;
+  }
+  .budget-card { --sheen-color: var(--bar); --sheen-delay: -5s; }
+  .ledger { --sheen-delay: -7s; }
+  .game-button { --sheen-color: var(--face); }
+  .dock-action, .danger, .notice { --sheen-color: currentColor; }
+  .movement:has(.income) { --sheen-color: var(--mint); }
+  .movement:has(.expense) { --sheen-color: var(--coral); }
+  button:nth-child(even), .movement-list li:nth-child(even) .movement { --sheen-delay: -3s; }
+
+  .panel-actions .mint, .dock-action.income {
+    --action-glow: #39f578;
+    --face: #70dc99;
+  }
+  .panel-actions .coral, .dock-action.expense {
+    --action-glow: #ff424d;
+    --face: #f17a7e;
+    --ink: #411b25;
+  }
+  .panel-actions button, .dock-action {
+    isolation: isolate;
+    --sheen-peak: 60%;
+  }
+  .panel-actions button:enabled::after, .dock-action:enabled::after {
+    z-index: -1;
+    --sheen-light: color-mix(in srgb, var(--action-glow) 68%, white);
+    background-color: color-mix(in srgb, var(--action-glow) 16%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--action-glow) 75%, transparent),
+      0 0 14px color-mix(in srgb, var(--action-glow) 38%, transparent);
+  }
+
+  :where(button:enabled, .card, .ledger, dialog[open], .notice, .dialog-form label)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    --sheen-light: color-mix(in srgb, var(--sheen-color) 55%, white);
+    background-color: color-mix(in srgb, var(--sheen-light) 7%, transparent);
+    background-image: linear-gradient(135deg,
+      transparent 42%, color-mix(in srgb, var(--sheen-light) 12%, transparent) 47%,
+      color-mix(in srgb, var(--sheen-light) var(--sheen-peak, 32%), transparent) 50%,
+      color-mix(in srgb, var(--sheen-light) 12%, transparent) 53%, transparent 58%);
+    background-size: 250% 250%;
+    background-position: 100% 100%;
+    background-repeat: no-repeat;
+  }
+  /* The second grid row is the native input or select, below its label. */
+  .dialog-form label::after { grid-area: 2 / 1; border-radius: 3px; }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(button:enabled, .card, .ledger, dialog[open], .notice, .dialog-form label)::after {
+      animation: surface-sheen 9s ease-in-out var(--sheen-delay) infinite;
+    }
+    @keyframes surface-sheen {
+      0% { background-position: 100% 100%; }
+      24%, 100% { background-position: 0% 0%; }
+    }
+  }
+}
 @media (max-width: 960px) {
   .bar-inner { gap: 14px; }
   .dock { gap: 2px; }
